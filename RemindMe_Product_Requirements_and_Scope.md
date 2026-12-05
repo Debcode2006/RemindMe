@@ -5,10 +5,12 @@
 **Platform:** Windows desktop\
 **Distribution:** Open-source project; Windows installer (PyInstaller
 one-directory build packaged with Inno Setup) through GitHub Releases\
-**Status:** Product scope updated; detailed low-level design pending\
-**Version:** 0.2 (adds global hotkey, application-owned alerts, Inno
-Setup installer and code-signing plan; positioning section rewritten)\
-**Last updated:** 10 November 2026
+**Status:** Product scope and low-level design agreed (see `docs/ARCHITECTURE.md`);
+implementation in progress\
+**Version:** 0.3 (v0.2 added the global hotkey, application-owned alerts,
+Inno Setup installer and code-signing plan; v0.3 aligns the PRD with the
+architecture: scheduler, time zones, deletion, parser, settings)\
+**Last updated:** 6 December 2026
 
 ------------------------------------------------------------------------
 
@@ -315,8 +317,11 @@ changed later; it must be transparent and user-controlled.
 2.  User enters a sentence in the natural-language input area.
 3.  The local parser extracts a task description and date/time
     expression.
-4.  The application displays the interpreted title, date, and time.
-5.  User reviews and can correct the parsed values.
+4.  The application fills the structured title, date, and time fields
+    with the interpretation and shows any warnings (for example an
+    assumed default time or an ambiguous hour).
+5.  User reviews and can correct the values in those fields; they are
+    the single confirmation surface.
 6.  User confirms creation.
 7.  The reminder is stored through the same reminder-management path
     used by structured entry.
@@ -513,6 +518,7 @@ The tray menu should provide a small set of actions:
 
 -   New Reminder.
 -   View Reminders.
+-   Settings.
 -   Exit.
 
 Clicking the tray icon should open New Reminder. The exact
@@ -541,6 +547,18 @@ Windows notification settings.
     interface (7.3), so due and overdue reminders are handled in one
     place.
 -   Small and uncluttered, in keeping with the rest of the interface.
+
+### 7.6 Settings dialog
+
+A small dialog opened from the tray menu, with only the settings the
+application needs:
+
+-   Global hotkey.
+-   Start with Windows.
+-   Default time used when a reminder has a date but no time (09:00).
+
+Snooze presets and timing intervals are stored as settings but have no
+editor in v1.
 
 ## 8. Functional requirements
 
@@ -648,8 +666,9 @@ privileges.
     consolidated alert.
 -   **FR-41 (Must):** Reschedule offers Snooze presets and a custom
     date/time; Snooze is not a separate top-level action.
--   **FR-42 (Should):** A Windows notification accompanies the alert as
-    an attention aid; failure to show it does not affect the alert.
+-   **FR-42 (Should):** A tray notification (balloon) accompanies the
+    alert as an attention aid; failure to show it does not affect the
+    alert. Native Windows toasts may replace it after v1.
 
 ### 8.7 Installation
 
@@ -664,6 +683,14 @@ privileges.
 -   **FR-46 (Must):** Upgrading to a newer version preserves the existing
     reminder database.
 
+### 8.8 Settings
+
+-   **FR-47 (Must):** A small Settings dialog lets the user change the
+    hotkey, enable or disable starting with Windows, and set the default
+    time for date-only reminders.
+-   **FR-48 (Must):** Settings are stored locally and take effect without
+    reinstalling.
+
 ## 9. Reminder state and lifecycle rules
 
 The reminder lifecycle must be explicit and predictable.
@@ -673,9 +700,10 @@ The reminder lifecycle must be explicit and predictable.
 -   **Pending:** Reminder is active and has not been completed or
     deleted. It may be upcoming or overdue.
 -   **Completed:** User explicitly marked the reminder Done.
--   **Deleted:** User explicitly deleted the reminder. Whether deletion
-    is physical or represented by a soft-delete state is a low-level
-    design decision.
+-   **Deleted:** User explicitly deleted the reminder. Deletion is a
+    soft delete: the reminder can be restored with an undo action for a
+    short time, and deleted reminders are permanently purged after 30
+    days.
 
 Overdue is best treated as a time-derived condition of a Pending
 reminder, rather than a separate terminal state.
@@ -687,12 +715,15 @@ reminder, rather than a separate terminal state.
 -   Rescheduling updates the scheduled time and keeps the reminder
     Pending.
 -   Completing a reminder records a completion timestamp.
--   Editing a completed reminder should not silently reactivate it; the
-    final UI behaviour should be specified during detailed design.
+-   A completed reminder is read-only. The only actions on it are
+    Reopen (which asks for a new time and returns it to Pending) and
+    Delete.
 -   Deleting a reminder removes it from active reminder views.
 -   A reminder must not be delivered repeatedly merely because the
     scheduler recalculates its next due time.
 -   Startup/resume reconciliation must be safe to run more than once.
+-   Delivery is at-least-once: after a crash an alert may be shown a
+    second time, but a due reminder is never lost.
 
 ### 9.3 Time handling
 
@@ -704,8 +735,14 @@ reminder, rather than a separate terminal state.
     transitions apply.
 -   Reconcile reminders against the current system time after startup
     and resume.
--   The final low-level design must define behaviour when the user
-    changes the Windows timezone or system clock.
+-   A reminder is a fixed instant. If the user changes the Windows
+    timezone, existing reminders keep their instant and are displayed in
+    the new local time; the user can edit any that should move.
+-   When the system clock or timezone changes, the scheduler re-evaluates
+    pending reminders immediately. A reminder is never alerted twice for
+    the same due time because of a clock change.
+-   Qt timers do not count time spent asleep, so the scheduler caps its
+    timer and compares against the wall clock (see 11.1).
 
 ## 10. Non-functional requirements
 
@@ -736,6 +773,12 @@ Actual memory usage depends on Python, Qt, packaging, Windows version,
 loaded modules, and notification integration. If the 50 MB target
 conflicts with reliability or maintainability, prioritize stable
 behaviour and low idle CPU, then document measured usage honestly.
+
+A spike measured a bare packaged PySide6 tray app (one-directory build) at
+about 19 MB private working set (the figure Task Manager shows as
+"Memory"), about 51 MB total working set, about 250 ms startup, and about
+0.1% idle CPU. Release documentation must state which memory metric it
+reports. See `docs/RESULTS.md`.
 
 **Optimization principles:**
 
@@ -831,14 +874,14 @@ is discovered during prototyping.
 | Programming language | Python | Application implementation |
 | Desktop GUI | PySide6 / Qt Widgets (LGPLv3; see 12.6) | New Reminder, View Reminders, alert and recovery windows |
 | Local database | Python `sqlite3` / SQLite | Persistent reminder storage |
-| Scheduling | Qt event loop and one-shot `QTimer` | Trigger the next due reminder |
-| Natural-language date parsing | `dateparser` plus custom preprocessing and validation | Extract date/time expressions from user input |
+| Scheduling | Qt event loop, a capped single-shot `QTimer`, and system-event re-evaluation | Trigger due reminders; recover after sleep |
+| Natural-language date parsing | Custom deterministic grammar behind an interface (`dateparser` only as an optional adapter) | Extract date/time expressions from user input |
 | Due-reminder delivery | Application-owned alert window (Qt Widgets) | Primary delivery with Done and Reschedule |
-| Windows notifications | Native Windows toast integration | Supplementary attention aid |
+| Notifications | Qt tray balloon (`QSystemTrayIcon.showMessage`) in v1; native toasts later | Supplementary attention aid |
 | Global hotkey | Windows `RegisterHotKey` through a Qt native event filter | Open New Reminder from anywhere |
 | System tray | Qt `QSystemTrayIcon` | Tray icon and menu |
 | Startup integration | Per-user startup registration, offered by the installer | Launch after user login |
-| Single-instance handling | `QLockFile` and/or `QLocalServer` | Prevent duplicate processes and activate the existing one |
+| Single-instance handling | `QLockFile` plus `QLocalServer` | Prevent duplicate processes and activate the existing one |
 | Packaging | PyInstaller `--onedir` | Produce the application directory |
 | Installer | Inno Setup (per-user, no administrator) | Install, shortcuts, startup option, upgrade, uninstall |
 | Code signing | SignPath Foundation (planned after first public release) | Sign the executable and installer |
@@ -846,21 +889,31 @@ is discovered during prototyping.
 
 ### 11.1 Scheduling design choice
 
-Use the Qt event loop and one-shot `QTimer` rather than introducing
-APScheduler for the initial version.
+SQLite is the source of truth. The scheduler is a capped single-shot
+`QTimer` plus event-driven re-evaluation. A spike showed that Qt timers do
+not count time spent asleep: a 600 s timer armed before several sleeps fired
+4061 s late. A single long timer for the next reminder is therefore not
+enough.
 
-Expected approach:
+Approach:
 
-1.  Query SQLite for the earliest pending reminder.
-2.  Calculate the delay until it is due.
-3.  Set a one-shot timer.
-4.  When it fires, process due reminders.
-5.  Re-query for the next pending reminder and schedule again.
-6.  Reconcile from SQLite on startup and system resume.
+1.  Query SQLite for pending reminders that are due, and for the earliest
+    future one.
+2.  Arm one single-shot timer for the smaller of the time remaining and a
+    60-second cap.
+3.  On every wake-up compare against the wall clock, not elapsed timer
+    time.
+4.  Re-evaluate immediately on startup, resume from sleep, session unlock,
+    system clock or timezone change, and any create, edit, complete,
+    reschedule, or delete.
+5.  Coalesce bursts of events (a wake produces several within about two
+    seconds) before evaluating.
+6.  Present each due reminder once per due time; reminders that were alerted
+    but left unresolved are shown again only on startup, resume, or unlock,
+    at most every 30 minutes.
 
-SQLite remains the source of truth. The timer is only a mechanism for
-waking the application at the next relevant time. It must not be the
-only place where reminder state exists.
+The timer is only a wake-up hint. It must never be the only place where
+reminder state exists. See `docs/ARCHITECTURE.md`, section 6.
 
 ### 11.2 Natural-language parser design choice
 
@@ -878,8 +931,11 @@ The parser should:
 -   Present extracted values for confirmation.
 -   Fall back to structured input when interpretation is uncertain.
 
-The exact parsing strategy and supported language grammar will be
-specified during low-level design and testing.
+The parser is a small custom grammar behind an interface, imported lazily
+the first time natural-language input is used. The supported grammar,
+ambiguity rules, and test approach are defined in `docs/ARCHITECTURE.md`,
+section 9. `dateparser` may be added as an alternative adapter if the
+grammar proves too narrow.
 
 ### 11.3 Packaging and installation (decided)
 
@@ -1141,7 +1197,8 @@ operating conditions.
 -   Reminder becomes due while the application is running.
 -   Reminder becomes due while the application window is closed but the
     background process is running.
--   Reminder becomes due while the laptop sleeps.
+-   Reminder becomes due while the laptop sleeps (a timer alone fires
+    late; resume and unlock must trigger re-evaluation).
 -   Reminder becomes due while the laptop is shut down.
 -   Application is manually terminated before the due time.
 -   Multiple reminders become overdue during shutdown.
@@ -1223,6 +1280,10 @@ independently of the application's database.
     delivery mechanism.
 12. **Licensing:** PySide6 is used under the LGPLv3; the obligations in
     12.6 apply to every release.
+13. **Timers and sleep:** Qt timers do not count time spent asleep, so a
+    reminder due during sleep would fire late if only a timer were used.
+    Resume, unlock, and clock-change events trigger re-evaluation, and the
+    timer is capped as a safety net.
 
 ## 17. Initial release success criteria
 
@@ -1266,14 +1327,19 @@ creating another complicated system the user has to manage.
 | Tray icon | Opens New Reminder |
 | Management interface | Separate View Reminders window |
 | Creation methods | Structured fields and natural-language input, kept as two separate input areas |
-| Natural-language processing | Local deterministic parser; no LLM/API |
+| Natural-language processing | Local deterministic parser; no LLM/API; a parse fills the structured fields for confirmation |
 | Due-reminder delivery | Application-owned alert window with Done and Reschedule; Windows toast is supplementary |
 | Background operation | Starts after Windows login; remains active after windows close |
 | Persistence | Local SQLite database |
 | Missed reminders | Recover after startup/resume |
 | Overdue actions | Done and Reschedule |
 | Snooze terminology | "Snooze" labels the quick-delay presets inside Reschedule; it is not a separate action |
-| Scheduling approach | Qt event loop and one-shot QTimer |
+| Scheduling approach | Capped single-shot QTimer (60 s) plus re-evaluation on startup, resume, unlock, clock change and data changes; wall-clock comparison |
+| Delivery guarantee | At-least-once: an alert may repeat after a crash, but is never lost |
+| Time zones | Reminders are fixed instants (UTC); display follows the current zone |
+| Deletion | Soft delete with undo and a 30-day purge; completed reminders are read-only except Reopen and Delete |
+| Natural-language engine | Custom deterministic grammar; `dateparser` optional |
+| Project licence | MIT; PySide6 used under LGPLv3 |
 | GUI | PySide6 / Qt Widgets, used under LGPLv3 |
 | Packaging | PyInstaller `--onedir` |
 | Network | No runtime internet dependency |
@@ -1308,5 +1374,7 @@ details are intentionally not finalized in this document:
 -   SignPath Foundation application timing and signing workflow in
     GitHub Actions.
 
-These should be resolved in the low-level design before implementation
-begins.
+These are resolved in `docs/ARCHITECTURE.md`. Items that need verification
+on real hardware (default hotkey on other keyboard layouts, alert focus
+behaviour, behaviour over full-screen apps, the final Snooze preset list)
+are tracked there.
