@@ -1,0 +1,39 @@
+import pytest
+
+from remindme.domain.models import Reminder, Status
+
+NOW = 1_800_000_000  # a fixed "now" (UTC epoch seconds) for deterministic tests
+
+
+class ManualClock:
+    """A clock the test moves by hand."""
+
+    def __init__(self, now: int = NOW):
+        self._now = now
+
+    def now(self) -> int:
+        return self._now
+
+    def set(self, now: int) -> None:
+        self._now = now
+
+    def advance(self, seconds: int) -> None:
+        self._now += seconds
+
+
+@pytest.fixture
+def clock() -> ManualClock:
+    return ManualClock()
+
+
+def make_reminder(**overrides) -> Reminder:
+    values = {
+        "id": 1,
+        "title": "Review the paper",
+        "due_at": NOW + 3600,
+        "status": Status.PENDING,
+        "created_at": NOW - 100,
+        "updated_at": NOW - 100,
+    }
+    values.update(overrides)
+    return Reminder(**values)
