@@ -105,8 +105,7 @@ RemindMe/
 ├─ installer/remindme.iss    # Inno Setup script
 ├─ packaging/                # PyInstaller spec, version info
 ├─ .github/workflows/        # ci.yml, release.yml
-├─ docs/                     # this file, RESULTS.md
-└─ spike/                    # throwaway; deleted after the skeleton lands
+└─ docs/                     # this file, RESULTS.md
 ```
 
 ## 4. Data model (SQLite)
