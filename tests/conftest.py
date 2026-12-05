@@ -37,3 +37,14 @@ def make_reminder(**overrides) -> Reminder:
     }
     values.update(overrides)
     return Reminder(**values)
+
+
+@pytest.fixture
+def db(tmp_path):
+    from datetime import datetime
+
+    from remindme.storage.database import open_database
+
+    database = open_database(tmp_path / "RemindMe", datetime(2026, 12, 6, 10, 0))
+    yield database
+    database.close()
