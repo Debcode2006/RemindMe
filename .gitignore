@@ -7,3 +7,6 @@ dist/
 spike/*.log
 spike/dist/
 spike/build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
