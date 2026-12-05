@@ -4,9 +4,6 @@ __pycache__/
 build/
 dist/
 *.spec
-spike/*.log
-spike/dist/
-spike/build/
 *.egg-info/
 .pytest_cache/
 .ruff_cache/
