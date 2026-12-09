@@ -5,6 +5,15 @@ from remindme.domain.models import Reminder, Status
 NOW = 1_800_000_000  # a fixed "now" (UTC epoch seconds) for deterministic tests
 
 
+@pytest.fixture(scope="session")
+def qapp():
+    """A QApplication instance, needed by anything that uses QTimer or QWidget."""
+    from PySide6.QtWidgets import QApplication
+
+    app = QApplication.instance() or QApplication([])
+    yield app
+
+
 class ManualClock:
     """A clock the test moves by hand."""
 
