@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from remindme.platform_win.hotkey import (
@@ -79,6 +81,11 @@ class TestDispatch:
         assert seen == []
 
 
+@pytest.mark.skipif(
+    os.environ.get("QT_QPA_PLATFORM") == "offscreen",
+    reason="RegisterHotKey needs a genuine Win32 window; the offscreen QPA platform fakes HWNDs "
+    "(ARCHITECTURE.md section 15: real hotkey registration is covered by the manual checklist)",
+)
 class TestRegistration:
     def test_register_succeeds_and_unregister_is_idempotent(self, manager):
         assert manager.register("ctrl+alt+shift+f7") is True
