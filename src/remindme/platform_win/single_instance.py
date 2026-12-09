@@ -27,6 +27,7 @@ class SingleInstance(QObject):
 
     def __init__(self, lock_path: Path, parent: QObject | None = None):
         super().__init__(parent)
+        lock_path.parent.mkdir(parents=True, exist_ok=True)
         self._lock = QLockFile(str(lock_path))
         self._lock.setStaleLockTime(0)
         self._server: QLocalServer | None = None

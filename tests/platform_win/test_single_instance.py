@@ -25,6 +25,13 @@ class TestElection:
     def test_first_instance_becomes_primary(self, primary):
         pass  # the fixture's own assertion is the test
 
+    def test_creates_the_lock_files_parent_directory_if_missing(self, qapp, tmp_path):
+        """A fresh %LOCALAPPDATA%\\RemindMe has no data directory yet on a clean machine."""
+        missing_dir = tmp_path / "not-created-yet"
+        instance = SingleInstance(missing_dir / "remindme.lock")
+        assert instance.try_become_primary() is True
+        instance._server.close()
+
     def test_second_instance_does_not(self, qapp, tmp_path, primary):
         second = SingleInstance(tmp_path / "remindme.lock")
         assert second.try_become_primary() is False
