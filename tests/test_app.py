@@ -68,4 +68,82 @@ class TestWiring:
         app._on_command("quit")  # posts a quit event; harmless without a running exec() loop
 
     def test_an_unknown_command_is_ignored(self, app):
-        app._on_command("show-view")  # no View Reminders window yet (M4); must not raise
+        app._on_command("not-a-command")  # must not raise
+
+    def test_single_instance_show_view_command_opens_view_reminders(self, app):
+        app._on_command("show-view")
+        assert app.view_window.isVisible()
+
+    def test_tray_view_reminders_action_opens_view_reminders(self, app):
+        app.tray.view_reminders_action.trigger()
+        assert app.view_window.isVisible()
+
+    def test_new_reminder_view_button_opens_view_reminders(self, app):
+        app.new_reminder_window.view_requested.emit()
+        assert app.view_window.isVisible()
+
+    def test_view_reminders_is_built_only_when_first_needed(self, app):
+        assert app._view_window is None
+
+
+def add_overdue(app, title: str):
+    """Insert a reminder that fell due a minute ago (create() would reject a past time)."""
+    now = app.clock.now()
+    with app.repo.transaction():
+        return app.repo.add(title, now - 60, now - 120)
+
+
+@pytest.fixture
+def balloons(app, monkeypatch):
+    shown: list[tuple[str, str]] = []
+    monkeypatch.setattr(
+        app.tray, "showMessage", lambda title, text, *_: shown.append((title, text))
+    )
+    monkeypatch.setattr(app.alerts, "_is_screen_locked", lambda: False)
+    return shown
+
+
+class TestAlertWiring:
+    def test_due_reminders_reach_the_alert_window_and_are_recorded(self, app, balloons):
+        r = add_overdue(app, "Call mum")
+        app.scheduler.due.emit([r])
+        assert app.alert_window.isVisible()
+        assert app.alert_window.reminder_ids() == [r.id]
+        assert app.reminder_service.get(r.id).alerted_for_due_at == r.due_at
+        app.alert_window.hide()
+
+    def test_one_due_reminder_shows_its_title_in_the_balloon(self, app, balloons):
+        app.scheduler.due.emit([add_overdue(app, "Call mum")])
+        assert balloons == [("Reminder", "Call mum")]
+        app.alert_window.hide()
+
+    def test_several_due_reminders_share_one_balloon(self, app, balloons):
+        app.scheduler.due.emit([add_overdue(app, "Call mum"), add_overdue(app, "Pay rent")])
+        assert balloons == [("Reminder", "2 reminders due")]
+        app.alert_window.hide()
+
+    def test_tray_tooltip_counts_overdue_reminders(self, app, balloons):
+        app.scheduler.due.emit([add_overdue(app, "Call mum")])
+        assert app.tray.toolTip() == "RemindMe — 1 overdue"
+        app.alert_window.complete_all()
+        assert app.tray.toolTip() == "RemindMe"
+
+    def test_recording_an_alert_does_not_retrigger_the_scheduler(self, app, balloons):
+        r = add_overdue(app, "Call mum")
+        app.scheduler._pending_reason = None
+        app.scheduler.due.emit([r])
+        assert app.scheduler._pending_reason is None
+        app.alert_window.hide()
+
+    def test_acting_on_an_alert_does_retrigger_the_scheduler(self, app, balloons):
+        r = add_overdue(app, "Call mum")
+        app.scheduler.due.emit([r])
+        app.scheduler._pending_reason = None
+        app.alert_window.snooze(r.id, 600)
+        assert app.scheduler._pending_reason == Reason.MUTATION
+
+    def test_a_scheduler_failure_is_reported_once(self, app, balloons):
+        app.scheduler.evaluation_failed.emit("tick")
+        app.scheduler.evaluation_failed.emit("tick")
+        assert len(balloons) == 1
+        assert "Could not check" in balloons[0][1]
