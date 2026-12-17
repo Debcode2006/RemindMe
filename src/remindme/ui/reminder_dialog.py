@@ -67,3 +67,13 @@ def ask_due_at(parent: QWidget | None, caption: str, initial: int) -> int | None
     """Run the dialog for a time only. Returns the chosen instant, or None if cancelled."""
     dialog = ReminderDialog(caption, initial, parent=parent)
     return dialog.due_at() if dialog.exec() == QDialog.DialogCode.Accepted else None
+
+
+def ask_title_and_due_at(
+    parent: QWidget | None, caption: str, title: str, due_at: int
+) -> tuple[str, int] | None:
+    """Run the dialog for a title and a time. Returns both, or None if cancelled."""
+    dialog = ReminderDialog(caption, due_at, title=title, parent=parent)
+    if dialog.exec() != QDialog.DialogCode.Accepted:
+        return None
+    return dialog.title() or "", dialog.due_at()
