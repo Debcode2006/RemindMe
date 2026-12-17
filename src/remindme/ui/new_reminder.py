@@ -34,6 +34,7 @@ class NewReminderWindow(QWidget):
     """Create a reminder; Enter creates it, Esc hides the window."""
 
     created = Signal(int)  # the new reminder's id
+    view_requested = Signal()
 
     def __init__(self, service: ReminderService, parent: QWidget | None = None):
         super().__init__(parent)
@@ -57,6 +58,10 @@ class NewReminderWindow(QWidget):
         create_btn.setDefault(True)
         create_btn.clicked.connect(self._on_create)
 
+        view_btn = QPushButton("View Reminders")
+        view_btn.setAutoDefault(False)
+        view_btn.clicked.connect(self.view_requested)
+
         presets_row = QHBoxLayout()
         for label, make_datetime in PRESETS:
             button = QPushButton(label)
@@ -72,7 +77,11 @@ class NewReminderWindow(QWidget):
         layout.addWidget(self._when)
         layout.addLayout(presets_row)
         layout.addWidget(self._status)
-        layout.addWidget(create_btn)
+        buttons_row = QHBoxLayout()
+        buttons_row.addWidget(view_btn)
+        buttons_row.addStretch(1)
+        buttons_row.addWidget(create_btn)
+        layout.addLayout(buttons_row)
 
         self.reset()
 

@@ -59,3 +59,23 @@ class TestResetAndEscape:
         assert window.isVisible()
         QTest.keyClick(window, Qt.Key.Key_Escape)
         assert not window.isVisible()
+
+
+class TestViewReminders:
+    def test_view_reminders_button_asks_for_the_view_window(self, window):
+        from PySide6.QtWidgets import QPushButton
+
+        asked = []
+        window.view_requested.connect(lambda: asked.append(True))
+        button = next(b for b in window.findChildren(QPushButton) if b.text() == "View Reminders")
+        button.click()
+        assert asked == [True]
+
+    def test_enter_still_creates_rather_than_opening_the_view(self, window, service):
+        asked = []
+        window.view_requested.connect(lambda: asked.append(True))
+        window._title.setText("Call the dentist")
+        window._when.setDateTime(QDateTime.fromSecsSinceEpoch(NOW + 3600))
+        QTest.keyClick(window._title, Qt.Key.Key_Return)
+        assert asked == []
+        assert service.list_upcoming()[0].title == "Call the dentist"
