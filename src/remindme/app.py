@@ -36,6 +36,8 @@ class App:
     """Owns every long-lived object. Call `start()` once, after construction."""
 
     def __init__(self, single_instance: SingleInstance, data_dir: Path | None = None):
+        # A tray app: closing its last visible window must not exit it (Qt's default does).
+        QApplication.instance().setQuitOnLastWindowClosed(False)
         self.clock = SystemClock()
         self.db = open_database(data_dir or default_data_dir())
         self.repo = ReminderRepository(self.db)

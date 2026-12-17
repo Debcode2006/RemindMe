@@ -37,6 +37,12 @@ def app(qapp, tmp_path, single_instance):
     a.db.close()
 
 
+class TestLifetime:
+    def test_closing_the_last_window_does_not_quit_the_tray_app(self, qapp, app):
+        """Regression: Qt's default quit-on-last-window-closed made the X button exit RemindMe."""
+        assert qapp.quitOnLastWindowClosed() is False
+
+
 class TestWiring:
     def test_hotkey_trigger_shows_the_new_reminder_window(self, app):
         app.hotkey.triggered.emit()
