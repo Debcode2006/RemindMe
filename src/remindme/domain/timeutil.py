@@ -5,7 +5,7 @@ explicit `tz` exists so the rules can be tested against zones that observe dayli
 """
 
 from dataclasses import dataclass
-from datetime import datetime, tzinfo
+from datetime import datetime, timedelta, tzinfo
 from enum import StrEnum
 
 
@@ -53,3 +53,13 @@ def local_to_instant(naive: datetime, tz: tzinfo | None = None) -> LocalResoluti
 def instant_to_local(instant: int, tz: tzinfo | None = None) -> datetime:
     """Return the instant as an aware datetime in the local (or given) time zone."""
     return datetime.fromtimestamp(instant, tz).astimezone(tz)
+
+
+def next_day_at(instant: int, hour: int, minute: int = 0, tz: tzinfo | None = None) -> int:
+    """The instant of `hour:minute` local time on the day after `instant` (e.g. tomorrow 09:00).
+
+    A wall time skipped or repeated by a DST change resolves as in `local_to_instant`.
+    """
+    local = datetime.fromtimestamp(instant, tz).replace(tzinfo=None)
+    target = (local + timedelta(days=1)).replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return local_to_instant(target, tz).instant

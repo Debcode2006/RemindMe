@@ -3,7 +3,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from remindme.domain.timeutil import LocalKind, instant_to_local, local_to_instant
+from remindme.domain.timeutil import LocalKind, instant_to_local, local_to_instant, next_day_at
 
 NEW_YORK = ZoneInfo("America/New_York")
 KOLKATA = ZoneInfo("Asia/Kolkata")
@@ -60,3 +60,24 @@ class TestInstantToLocal:
 
     def test_result_is_timezone_aware(self):
         assert instant_to_local(utc(2026, 1, 1, 0, 0)).tzinfo is not None
+
+
+class TestNextDayAt:
+    def test_late_evening_goes_to_the_next_calendar_day(self):
+        # 23:30 IST on 15 June -> 09:00 IST on 16 June (03:30 UTC)
+        now = utc(2026, 6, 15, 18, 0)
+        assert next_day_at(now, 9, tz=KOLKATA) == utc(2026, 6, 16, 3, 30)
+
+    def test_just_after_midnight_still_means_the_following_day(self):
+        # 00:30 IST on 16 June -> 09:00 IST on 17 June, not later the same morning
+        now = utc(2026, 6, 15, 19, 0)
+        assert next_day_at(now, 9, tz=KOLKATA) == utc(2026, 6, 17, 3, 30)
+
+    def test_minutes_and_seconds_are_reset(self):
+        now = utc(2026, 6, 15, 12, 34, 56)
+        assert next_day_at(now, 9, 15, tz=KOLKATA) == utc(2026, 6, 16, 3, 45)
+
+    def test_across_spring_forward_keeps_the_local_wall_time(self):
+        # 8 March 2026 is the US spring-forward day: 09:00 EDT is 13:00 UTC, not 14:00
+        now = utc(2026, 3, 7, 17, 0)  # 12:00 EST on 7 March
+        assert next_day_at(now, 9, tz=NEW_YORK) == utc(2026, 3, 8, 13, 0)
