@@ -1,8 +1,31 @@
+import gc
+
 import pytest
 
 from remindme.domain.models import Reminder, Status
 
 NOW = 1_800_000_000  # a fixed "now" (UTC epoch seconds) for deterministic tests
+
+
+def _destroy_pending_qt_objects() -> None:
+    """Run the `deleteLater()` calls that tests queued.
+
+    Tests have no running event loop, so deferred deletes never happen on their own. Left alone,
+    every widget lives until interpreter shutdown, where Python may destroy the QApplication
+    first: Qt then crashes with an access violation after all tests have passed.
+    """
+    from PySide6.QtCore import QCoreApplication, QEvent
+
+    if QCoreApplication.instance() is None:
+        return
+    gc.collect()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture(autouse=True)
+def _flush_qt_deletes():
+    yield
+    _destroy_pending_qt_objects()
 
 
 @pytest.fixture(scope="session")
@@ -12,6 +35,11 @@ def qapp():
 
     app = QApplication.instance() or QApplication([])
     yield app
+    # Tear down every window while the application still exists, not during shutdown.
+    for widget in app.topLevelWidgets():
+        widget.hide()
+        widget.deleteLater()
+    _destroy_pending_qt_objects()
 
 
 class ManualClock:
