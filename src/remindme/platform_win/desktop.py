@@ -18,6 +18,11 @@ _user32.CloseDesktop.argtypes = [wintypes.HANDLE]
 _user32.CloseDesktop.restype = wintypes.BOOL
 
 
+def set_app_id(app_id: str) -> None:
+    """Group taskbar buttons and notifications under the installer's Start Menu shortcut."""
+    ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ctypes.c_wchar_p(app_id))
+
+
 def is_input_desktop_available() -> bool:
     """True when the interactive desktop can receive our windows (the screen is not locked).
 

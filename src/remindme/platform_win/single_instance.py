@@ -5,6 +5,7 @@ A `QLockFile` in the data directory elects the first process. It then listens on
 docs/ARCHITECTURE.md section 8.
 """
 
+import ctypes
 import getpass
 import logging
 import time
@@ -16,6 +17,7 @@ from PySide6.QtNetwork import QLocalServer, QLocalSocket
 logger = logging.getLogger(__name__)
 
 MAX_MESSAGE_BYTES = 256
+ASFW_ANY = -1
 COMMANDS = frozenset({"show-new", "show-view", "quit"})
 SERVER_NAME = f"RemindMe-{getpass.getuser()}"
 
@@ -45,6 +47,13 @@ class SingleInstance(QObject):
             self._lock.unlock()
             return False
         self._server = server
+        return True
+
+    def wait_until_free(self, timeout_ms: int = 5000) -> bool:
+        """Wait for the running instance to exit (the installer needs its files released)."""
+        if not self._lock.tryLock(timeout_ms):
+            return False
+        self._lock.unlock()
         return True
 
     def _on_connection(self) -> None:
@@ -78,6 +87,8 @@ def send_command(command: str, timeout_ms: int = 500) -> bool:
     socket.connectToServer(SERVER_NAME)
     if not socket.waitForConnected(timeout_ms):
         return False
+    # This process was just started by the user, so it may pass its right to take focus on.
+    ctypes.windll.user32.AllowSetForegroundWindow(ASFW_ANY)
     socket.write(command.encode("utf-8"))
     deadline = time.monotonic() + timeout_ms / 1000
     while socket.bytesToWrite() and time.monotonic() < deadline:

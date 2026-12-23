@@ -70,14 +70,14 @@ class HotkeyManager(QObject):
         ok = _user32.RegisterHotKey(self._hwnd, HOTKEY_ID, modifiers | MOD_NOREPEAT, vk)
         if not ok:
             err = ctypes.get_last_error()
-            hint = (
-                " (already registered by another application)"
+            logger.warning("could not register hotkey %r: error %s", spec, err)
+            reason = (
+                "is already used by another application"
                 if err == ERROR_HOTKEY_ALREADY_REGISTERED
-                else ""
+                else "could not be registered"
             )
-            message = f"could not register hotkey {spec!r}: error {err}{hint}"
-            logger.warning(message)
-            self.registration_failed.emit(message)
+            name = "+".join(part.capitalize() for part in spec.split("+"))
+            self.registration_failed.emit(f"The hotkey {name} {reason}.")
             return False
         self._registered = True
         return True
