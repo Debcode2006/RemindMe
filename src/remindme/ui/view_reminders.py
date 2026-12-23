@@ -151,6 +151,9 @@ class ViewRemindersWindow(QWidget):
     def open(self) -> None:
         """Show and focus: always opened by the user, so taking focus is expected."""
         self.refresh()
+        if not self.isVisible():
+            has_overdue = self.trees[OVERDUE].topLevelItemCount() > 0
+            self.tabs.setCurrentIndex(OVERDUE if has_overdue else UPCOMING)
         bring_to_front(self)
 
     def showEvent(self, event) -> None:
