@@ -1,8 +1,7 @@
 """Ensures only one instance of the app runs; a later launch activates the first one instead.
 
 A `QLockFile` in the data directory elects the first process. It then listens on a per-user
-`QLocalServer`; any later launch connects, sends one short command, and exits. See
-docs/ARCHITECTURE.md section 8.
+`QLocalServer`; any later launch connects, sends one short command, and exits.
 """
 
 import ctypes

@@ -1,7 +1,6 @@
 """The per-user "start with Windows" registry entry (no administrator rights needed).
 
-The installer writes the same value, so its checkbox and the Settings dialog agree. See
-docs/ARCHITECTURE.md section 8.
+The installer writes the same value, so its checkbox and the Settings dialog agree.
 """
 
 import sys

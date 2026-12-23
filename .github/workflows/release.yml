@@ -44,6 +44,6 @@ jobs:
           if (-not (Test-Path dist/*-setup.exe)) { throw "the installer was not built" }
 
       - name: Publish
-        run: gh release create $env:GITHUB_REF_NAME (Get-Item dist/*-setup.exe, dist/*.sha256) --title "RemindMe $env:GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item dist/*-setup.exe, dist/*.sha256) --title "RemindMe $env:GITHUB_REF_NAME" --notes-file .github/RELEASE_NOTES.md
         env:
           GH_TOKEN: ${{ github.token }}

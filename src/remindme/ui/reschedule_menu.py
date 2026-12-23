@@ -1,7 +1,7 @@
 """The Reschedule menu: Snooze presets measured from now, plus "Pick date and time…".
 
-Snooze is only the label of the quick presets inside Reschedule (D7). The menu emits what was
-chosen; the window that owns it calls the service. See docs/ARCHITECTURE.md section 7.
+Snooze is only the label of the quick presets inside Reschedule. The menu emits what was
+chosen; the window that owns it calls the service.
 """
 
 from collections.abc import Callable

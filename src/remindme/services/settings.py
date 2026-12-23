@@ -1,7 +1,7 @@
 """Typed access to the `settings` table. A missing or unreadable value falls back to its default.
 
 "Start with Windows" is not here: the registry entry itself is the setting, so the installer and
-the Settings dialog can never disagree. See docs/ARCHITECTURE.md section 11.
+the Settings dialog can never disagree.
 """
 
 from datetime import time

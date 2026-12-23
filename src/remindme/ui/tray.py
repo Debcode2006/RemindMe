@@ -1,6 +1,6 @@
 """The tray icon: click opens New Reminder; its menu adds View Reminders, Settings and Exit.
 
-`app.py` connects the actions. See docs/ARCHITECTURE.md section 10.
+`app.py` connects the actions.
 """
 
 from PySide6.QtGui import QAction

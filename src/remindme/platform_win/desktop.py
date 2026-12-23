@@ -1,7 +1,7 @@
 """Whether the user's own desktop is the one on screen (not the lock screen or a UAC prompt).
 
 An alert shown while the secure desktop is active would sit behind the lock screen, so the
-`AlertCoordinator` defers until this returns True. See docs/ARCHITECTURE.md section 7.
+`AlertCoordinator` defers until this returns True.
 """
 
 import ctypes

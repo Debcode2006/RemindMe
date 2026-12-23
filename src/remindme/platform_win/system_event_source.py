@@ -1,7 +1,6 @@
 """Translates Win32 power, session and clock messages into Qt signals.
 
-Promotes spike experiment 3's findings: suspend/resume, unlock and `WM_TIMECHANGE`
-all arrive reliably on Modern Standby. See docs/ARCHITECTURE.md section 8.
+Suspend/resume, unlock and `WM_TIMECHANGE` all arrive reliably on Modern Standby.
 """
 
 import ctypes

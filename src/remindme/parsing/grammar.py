@@ -2,7 +2,7 @@
 
 Deterministic and local. Whatever the parser had to assume is reported in `warnings`, and text
 without a recognisable time gives `due=None`: it never guesses silently. Times are naive local
-wall-clock values. See docs/ARCHITECTURE.md section 9.
+wall-clock values.
 """
 
 import calendar

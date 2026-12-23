@@ -1,4 +1,4 @@
-"""Log file and the last-resort exception hook. Reminder titles are never logged (PRD 12.1)."""
+"""Log file and the last-resort exception hook. Reminder titles are never logged."""
 
 import logging
 import os

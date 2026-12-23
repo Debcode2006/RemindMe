@@ -79,8 +79,7 @@ class TestDispatch:
 
 @pytest.mark.skipif(
     os.environ.get("QT_QPA_PLATFORM") == "offscreen",
-    reason="RegisterHotKey needs a genuine Win32 window; the offscreen QPA platform fakes HWNDs "
-    "(ARCHITECTURE.md section 15: real hotkey registration is covered by the manual checklist)",
+    reason="RegisterHotKey needs a genuine Win32 window; the offscreen QPA platform fakes HWNDs",
 )
 class TestRegistration:
     def test_register_succeeds_and_unregister_is_idempotent(self, manager):

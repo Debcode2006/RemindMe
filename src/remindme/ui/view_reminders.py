@@ -1,8 +1,8 @@
 """View Reminders: Overdue, Upcoming and Completed, with Edit, Done, Reschedule and Delete.
 
-Completed reminders are read-only apart from Reopen and Delete (D14). Delete offers Undo for
+Completed reminders are read-only apart from Reopen and Delete. Delete offers Undo for
 about 8 seconds. The window holds no rules: every action goes through `ReminderService`, and
-the lists refresh on its `changed` signal. See docs/ARCHITECTURE.md section 10.
+the lists refresh on its `changed` signal.
 """
 
 from collections.abc import Callable

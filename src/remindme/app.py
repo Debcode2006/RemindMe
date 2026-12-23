@@ -1,4 +1,4 @@
-"""Wires every long-lived piece together. See docs/ARCHITECTURE.md section 2.
+"""Wires every long-lived piece together.
 
 `App` owns the objects; `main()` is the thin CLI entry point: it elects the single instance,
 forwards to it if one is already running, and otherwise builds and runs `App`.
@@ -116,7 +116,7 @@ class App:
         self.alerts.refresh_overdue_count()
 
     def _show_balloon(self, reminders: list[Reminder]) -> None:
-        """The supplementary attention aid (FR-42); the alert window does not depend on it."""
+        """The supplementary attention aid; the alert window does not depend on it."""
         text = reminders[0].title if len(reminders) == 1 else f"{len(reminders)} reminders due"
         self.tray.showMessage("Reminder", text, QSystemTrayIcon.MessageIcon.Information, BALLOON_MS)
 

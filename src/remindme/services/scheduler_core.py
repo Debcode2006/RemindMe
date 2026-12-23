@@ -1,7 +1,6 @@
 """Pure scheduling logic: decides which reminders to present and when to wake up next.
 
-No Qt, no Win32: fully unit-testable with a fake clock and repository. See
-docs/ARCHITECTURE.md section 6.
+No Qt, no Win32: fully unit-testable with a fake clock and repository.
 """
 
 from dataclasses import dataclass

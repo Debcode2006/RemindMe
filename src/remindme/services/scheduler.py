@@ -1,5 +1,5 @@
 """Drives `SchedulerCore`: owns the capped timer, coalesces trigger bursts, re-arms on every
-evaluation, and never lets one failure stop scheduling. See docs/ARCHITECTURE.md section 6.
+evaluation, and never lets one failure stop scheduling.
 """
 
 import logging

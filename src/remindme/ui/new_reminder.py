@@ -1,8 +1,7 @@
 """New Reminder window: type a sentence, or fill in the title and time directly.
 
-The two input areas stay separate (D3). Interpreting a sentence only fills in the fields below
-it; those fields are the one place where a reminder is confirmed. See docs/ARCHITECTURE.md
-sections 9 and 10.
+The two input areas stay separate. Interpreting a sentence only fills in the fields below
+it; those fields are the one place where a reminder is confirmed.
 """
 
 from collections.abc import Callable

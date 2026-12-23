@@ -3,8 +3,7 @@
 `Scheduler.due` feeds `present()`. While the screen is locked nothing is shown or recorded: the
 reminders stay "fresh", so the evaluation that follows the unlock event presents them. Once the
 presenter (the alert window) has shown them, each is marked alerted. Recording happens after
-showing, so a crash in between repeats an alert rather than losing one (at-least-once, D18).
-See docs/ARCHITECTURE.md section 7.
+showing, so a crash in between repeats an alert rather than losing one (at-least-once).
 """
 
 import logging

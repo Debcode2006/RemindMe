@@ -4,7 +4,7 @@ Each row shows the title, the scheduled time and how overdue it is, with exactly
 Done and Reschedule (whose menu holds the Snooze presets). New reminders are merged into an
 open window rather than opening another. The window stays on top but does not take keyboard
 focus, and no button is a default, so in-progress typing elsewhere cannot trigger an action.
-Closing it without acting leaves everything pending. See docs/ARCHITECTURE.md section 7.
+Closing it without acting leaves everything pending.
 """
 
 import logging

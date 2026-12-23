@@ -1,7 +1,7 @@
 """Registers the global hotkey via `RegisterHotKey`, delivered through `NativeEventRouter`.
 
-Productionizes spike experiment 2. A conflict (another app owns the combination) is not fatal:
-the app keeps running and reports the failure. See docs/ARCHITECTURE.md section 8.
+A conflict (another app owns the combination) is not fatal:
+the app keeps running and reports the failure.
 """
 
 import ctypes

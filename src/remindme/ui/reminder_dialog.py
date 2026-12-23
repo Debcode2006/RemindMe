@@ -1,6 +1,6 @@
 """A small modal dialog asking for a date and time, optionally with a title (Edit, Reopen, Pick).
 
-The caller runs `exec()`; nothing here touches the service. See docs/ARCHITECTURE.md section 10.
+The caller runs `exec()`; nothing here touches the service.
 """
 
 from PySide6.QtCore import QDateTime

@@ -1,7 +1,7 @@
 """Settings: the global hotkey, starting with Windows, and the default time.
 
 The hotkey and startup entry belong to Windows, so they are changed through functions passed in
-by `app.py`; this dialog only collects the values. See docs/ARCHITECTURE.md section 10.
+by `app.py`; this dialog only collects the values.
 """
 
 from collections.abc import Callable

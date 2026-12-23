@@ -1,4 +1,4 @@
-"""Enforces the dependency rules from docs/ARCHITECTURE.md (section 2) and the no-network rule."""
+"""Enforces the dependency rules between the layers, and the no-network rule."""
 
 import ast
 from pathlib import Path

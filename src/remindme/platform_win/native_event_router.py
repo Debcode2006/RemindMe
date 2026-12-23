@@ -1,8 +1,8 @@
 """Routes raw Windows messages to handlers by message id, deduplicated.
 
-Qt hands the same native message to the filter more than once (spike finding); a single
+Qt hands the same native message to the filter more than once; a single
 "last message" slot is not enough once more than one message id is in play, so duplicates are
-tracked per message id. See docs/ARCHITECTURE.md section 8.
+tracked per message id.
 """
 
 from collections.abc import Callable
