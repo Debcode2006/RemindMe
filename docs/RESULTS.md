@@ -60,6 +60,9 @@ Run on the packaged build across three sleeps (2 s, ~12 min, ~56 min) with a loc
 | Idle CPU | near zero | no measurable CPU time over 15 s |
 | Launch to a missed-reminder alert on screen | 500 ms to ready | 0.67 to 0.71 s over four launches. Over 500 ms, but this ends at a painted alert, not at "ready" |
 | Hotkey to a focused New Reminder window | 150 ms | 27 ms (one run, window already built) |
-| Installer / installed size | none | 20 MB / 64 MB |
+| Installer / installed size | none | 18.5 MB / 58 MB |
+
+Data growth, simulated: a year of 10 reminders a day gives a 0.95 MB database and a 3.8 MB data folder
+including backups. Normal use writes no log.
 
 Memory with View Reminders open and behaviour with a very large database were not measured.

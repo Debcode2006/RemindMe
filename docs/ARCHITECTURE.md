@@ -164,7 +164,7 @@ CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   more" control.
 - **Migrations:** an ordered list of `(version, sql)` steps applied in one transaction each.
   Before any migration the database is copied to `backups\remindme-v<old>-<date>.db`.
-- **Backups:** one SQLite-API backup per day on first startup, keeping the last 7.
+- **Backups:** one SQLite-API backup per day on first startup, keeping the last 3.
 - **Integrity:** `PRAGMA quick_check` at startup. If it fails, the file is renamed
   `remindme.corrupt-<timestamp>.db`, the newest good backup is restored, and the user is told
   clearly. A failure to open the database never creates an empty database over the top of it.
@@ -419,9 +419,9 @@ list_upcoming() / list_overdue() / list_completed(limit)
   Open data folder / Exit). It never starts on an empty database in place of an unreadable one.
 - **Unhandled exceptions:** `sys.excepthook` logs the traceback, shows one tray message, and the app
   keeps running. Scheduler and alert paths have their own `try/finally` guards.
-- **Logging:** a rotating file (3 × 512 KB) under `logs\`. It records event names, reminder ids and
-  timings. It **never records titles** or any reminder text. DEBUG is available through an
-  environment variable.
+- **Logging:** a rotating file (2 × 128 KB) under `logs\`, holding warnings and errors only, so
+  normal use writes nothing. It **never records titles** or any reminder text. `REMINDME_DEBUG=1`
+  records everything.
 - **No network:** the app imports no networking modules for its own use, and a CI check fails if
   one is added.
 - **Input limits:** title 500 characters; NL input 1,000; pipe message 256 bytes.
