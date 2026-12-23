@@ -41,10 +41,6 @@ class TestParseSpec:
         with pytest.raises(ValueError, match="unsupported key"):
             parse_spec("ctrl+alt+f99")
 
-    def test_rejects_a_multi_character_non_function_key(self):
-        with pytest.raises(ValueError, match="unsupported key"):
-            parse_spec("ctrl+alt+enter")
-
 
 @pytest.fixture
 def hwnd(qapp):

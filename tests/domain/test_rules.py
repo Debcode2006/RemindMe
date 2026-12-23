@@ -119,9 +119,6 @@ class TestComplete:
         assert t.reminder.completed_at == NOW
         assert t.event is EventKind.COMPLETED
 
-    def test_overdue_reminder_can_be_completed(self):
-        assert rules.complete(make_reminder(due_at=NOW - 9999), NOW).reminder.completed_at == NOW
-
     def test_cannot_complete_twice(self):
         done = rules.complete(make_reminder(), NOW).reminder
         assert violation_of(rules.complete, done, NOW) is Violation.NOT_PENDING

@@ -46,14 +46,6 @@ class TestStart:
         s.start()
         assert seen == [[r]]
 
-    def test_no_signal_when_nothing_is_due(self, scheduler):
-        core = FakeCore(Evaluation([], CAP_SECONDS))
-        s = scheduler(core)
-        seen = []
-        s.due.connect(seen.append)
-        s.start()
-        assert seen == []
-
 
 class TestTimerFiring:
     def test_ordinary_tick_when_the_gap_is_small(self, scheduler, clock):

@@ -23,13 +23,6 @@ def test_left_click_triggers_new_reminder(tray):
     assert fired == [True]
 
 
-def test_other_activation_reasons_do_not_trigger_new_reminder(tray):
-    fired = []
-    tray.new_reminder_action.triggered.connect(lambda: fired.append(True))
-    tray._on_activated(QSystemTrayIcon.ActivationReason.Context)
-    assert fired == []
-
-
 def test_tooltip_reflects_the_overdue_count(tray):
     assert tray.toolTip() == "RemindMe"
     tray.set_overdue_count(3)

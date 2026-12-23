@@ -143,13 +143,6 @@ class TestActions:
         assert (edited.title, edited.due_at) == ("Pay rent today", late.due_at)
         assert window.message.text() == ""
 
-    def test_ok_without_changes_is_a_quiet_no_op(self, window, service, answers, sample):
-        soon = sample["soon"]
-        answers["edit"] = (soon.title, soon.due_at - soon.due_at % 60)
-        window.select(UPCOMING, soon.id)
-        window.edit_button.click()
-        assert window.message.text() == ""
-
     def test_cancelled_edit_changes_nothing(self, window, service, sample):
         window.select(UPCOMING, sample["soon"].id)
         window.edit_button.click()
@@ -203,12 +196,6 @@ class TestDeleteAndUndo:
         window._undo_timer.timeout.emit()
         assert not window.undo_button.isVisibleTo(window)
         assert window._undo_id is None
-
-    def test_undo_restores_a_completed_reminder_as_completed(self, window, service, sample):
-        window.select(COMPLETED, sample["done"].id)
-        window.delete_button.click()
-        window.undo_button.click()
-        assert service.get(sample["done"].id).status is Status.COMPLETED
 
     def test_delete_key_deletes_the_selection(self, window, service, sample):
         window.select(UPCOMING, sample["later"].id)

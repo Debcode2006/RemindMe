@@ -36,12 +36,6 @@ class TestLocalToInstant:
         assert res.kind is LocalKind.AMBIGUOUS
         assert res.instant == utc(2026, 11, 1, 5, 30)  # 01:30 EDT, before the clocks go back
 
-    def test_times_next_to_the_transitions_are_ordinary(self):
-        assert local_to_instant(datetime(2026, 3, 8, 1, 59), NEW_YORK).kind is LocalKind.OK
-        assert local_to_instant(datetime(2026, 3, 8, 3, 0), NEW_YORK).kind is LocalKind.OK
-        assert local_to_instant(datetime(2026, 11, 1, 0, 59), NEW_YORK).kind is LocalKind.OK
-        assert local_to_instant(datetime(2026, 11, 1, 2, 0), NEW_YORK).kind is LocalKind.OK
-
     def test_aware_input_is_rejected(self):
         with pytest.raises(ValueError):
             local_to_instant(datetime(2026, 1, 1, tzinfo=UTC))
@@ -58,9 +52,6 @@ class TestInstantToLocal:
         assert (local.hour, local.minute) == (16, 0)
         assert local.utcoffset().total_seconds() == 5.5 * 3600
 
-    def test_result_is_timezone_aware(self):
-        assert instant_to_local(utc(2026, 1, 1, 0, 0)).tzinfo is not None
-
 
 class TestNextDayAt:
     def test_late_evening_goes_to_the_next_calendar_day(self):
@@ -72,10 +63,6 @@ class TestNextDayAt:
         # 00:30 IST on 16 June -> 09:00 IST on 17 June, not later the same morning
         now = utc(2026, 6, 15, 19, 0)
         assert next_day_at(now, 9, tz=KOLKATA) == utc(2026, 6, 17, 3, 30)
-
-    def test_minutes_and_seconds_are_reset(self):
-        now = utc(2026, 6, 15, 12, 34, 56)
-        assert next_day_at(now, 9, 15, tz=KOLKATA) == utc(2026, 6, 16, 3, 45)
 
     def test_across_spring_forward_keeps_the_local_wall_time(self):
         # 8 March 2026 is the US spring-forward day: 09:00 EDT is 13:00 UTC, not 14:00

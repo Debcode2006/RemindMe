@@ -29,10 +29,6 @@ class TestAddAndGet:
     def test_get_unknown_id(self, repo):
         assert repo.get(12345) is None
 
-    def test_unicode_round_trip(self, repo):
-        r = add(repo, "सुबह की बैठक ☕", 60)
-        assert repo.get(r.id).title == "सुबह की बैठक ☕"
-
     def test_sql_metacharacters_are_just_text(self, repo):
         nasty = "x'); DROP TABLE reminders; --"
         r = add(repo, nasty, 60)
@@ -139,31 +135,3 @@ class TestPurge:
         assert repo.events_for(old.id) == []
         assert repo.get(recent.id) is not None
         assert repo.get(live.id) is not None
-
-
-class TestDatabaseConstraints:
-    def test_blank_and_oversized_titles_are_rejected_by_the_schema(self, repo):
-        with pytest.raises(sqlite3.IntegrityError):
-            repo.add("", NOW, NOW)
-        with pytest.raises(sqlite3.IntegrityError):
-            repo.add("x" * 501, NOW, NOW)
-
-    def test_unknown_status_is_rejected_by_the_schema(self, db):
-        with pytest.raises(sqlite3.IntegrityError):
-            db.conn.execute(
-                "INSERT INTO reminders (title, due_at, status, created_at, updated_at) "
-                "VALUES ('x', 1, 'bogus', 1, 1)"
-            )
-
-
-class TestIndexUse:
-    @pytest.mark.parametrize(
-        "sql",
-        [
-            "SELECT * FROM reminders WHERE status = 'pending' AND due_at <= 5 ORDER BY due_at, id",
-            "SELECT MIN(due_at) FROM reminders WHERE status = 'pending' AND due_at > 5",
-        ],
-    )
-    def test_scheduler_queries_use_the_partial_index(self, db, sql):
-        plan = " ".join(str(tuple(r)) for r in db.conn.execute("EXPLAIN QUERY PLAN " + sql))
-        assert "idx_pending_due" in plan

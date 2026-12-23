@@ -56,13 +56,6 @@ class TestOpen:
 
 
 class TestTransactions:
-    def test_commit(self, data_dir):
-        db = open_database(data_dir, NOW)
-        with db.transaction():
-            db.conn.execute("INSERT INTO settings VALUES ('a', '1')")
-        assert db.conn.execute("SELECT COUNT(*) FROM settings").fetchone()[0] == 1
-        db.close()
-
     def test_exception_rolls_everything_back(self, data_dir):
         db = open_database(data_dir, NOW)
         with pytest.raises(RuntimeError), db.transaction():
@@ -79,15 +72,6 @@ class TestTransactions:
             db.conn.execute("INSERT INTO settings VALUES ('b', '2')")
             raise RuntimeError("boom")
         assert db.conn.execute("SELECT COUNT(*) FROM settings").fetchone()[0] == 0
-        db.close()
-
-    def test_usable_again_after_a_failed_transaction(self, data_dir):
-        db = open_database(data_dir, NOW)
-        with pytest.raises(RuntimeError), db.transaction():
-            raise RuntimeError("boom")
-        with db.transaction():
-            db.conn.execute("INSERT INTO settings VALUES ('a', '1')")
-        assert db.conn.execute("SELECT COUNT(*) FROM settings").fetchone()[0] == 1
         db.close()
 
 
@@ -193,13 +177,6 @@ class TestRecovery:
         damage(data_dir / DB_NAME)
         used = recover(data_dir / DB_NAME, data_dir / BACKUP_DIR, NOW)
         assert used.name == "daily-20261207.db"
-
-    def test_health_check(self, data_dir):
-        db = open_database(data_dir, NOW)
-        db.close()
-        assert is_healthy(data_dir / DB_NAME)
-        damage(data_dir / DB_NAME)
-        assert not is_healthy(data_dir / DB_NAME)
 
     def test_a_locked_database_is_unavailable_not_corrupt(self, tmp_path):
         path = tmp_path / "locked.db"

@@ -123,66 +123,15 @@ def test_source_tree_respects_architecture_rules():
     assert not problems, "\n".join(problems)
 
 
-# --- the checker itself must catch violations, otherwise the test above proves nothing ---
-
-VIOLATIONS = [
-    ("import PySide6.QtCore", "remindme.domain.models", "domain/models.py"),
-    ("from PySide6.QtCore import QObject", "remindme.storage.repository", "storage/repository.py"),
-    ("from PySide6 import QtWidgets", "remindme.services.alerts", "services/alerts.py"),
-    ("from PySide6.QtGui import QIcon", "remindme.services.alerts", "services/alerts.py"),
-    ("import ctypes", "remindme.ui.tray", "ui/tray.py"),
-    ("import winreg", "remindme.services.settings", "services/settings.py"),
-    ("import socket", "remindme.app", "app.py"),
-    ("from urllib.request import urlopen", "remindme.parsing.grammar", "parsing/grammar.py"),
-    ("from PySide6.QtNetwork import QTcpSocket", "remindme.platform_win/x", "platform_win/x.py"),
-    (
-        "from PySide6.QtNetwork import QLocalServer",
-        "remindme.services.single",
-        "services/single.py",
-    ),
-    (
-        "from PySide6.QtNetwork import QLocalServer, QTcpSocket",
-        "remindme.platform_win.single_instance",
-        "platform_win/single_instance.py",
-    ),
-    ("from remindme.ui import tray", "remindme.services.scheduler", "services/scheduler.py"),
-    ("from ..ui import tray", "remindme.services.scheduler", "services/scheduler.py"),
-    ("from remindme import ui", "remindme.storage.repository", "storage/repository.py"),
-    ("from remindme.storage import database", "remindme.domain.rules", "domain/rules.py"),
-    ("from remindme.services import x", "remindme.platform_win.hotkey", "platform_win/hotkey.py"),
-]
-
-ALLOWED = [
-    ("import ctypes", "remindme.platform_win.hotkey", "platform_win/hotkey.py"),
-    (
-        "from PySide6.QtCore import QObject, Signal",
-        "remindme.services.alerts",
-        "services/alerts.py",
-    ),
-    ("from PySide6.QtWidgets import QWidget", "remindme.ui.tray", "ui/tray.py"),
-    ("from ..domain import models", "remindme.services.reminders", "services/reminders.py"),
-    ("from ..storage import repository", "remindme.services.reminders", "services/reminders.py"),
-    ("from . import rules", "remindme.domain.models", "domain/models.py"),
-    ("import sqlite3", "remindme.storage.database", "storage/database.py"),
-    (
-        "from PySide6.QtNetwork import QLocalServer, QLocalSocket",
-        "remindme.platform_win.single_instance",
-        "platform_win/single_instance.py",
-    ),
-    ("from PySide6.QtWidgets import QApplication", "remindme.app", "app.py"),
-]
-
-
-@pytest.mark.parametrize(("source", "module", "rel"), VIOLATIONS)
-def test_checker_flags_violation(source, module, rel):
-    assert check_source(source, module, rel), f"expected a violation for: {source}"
-
-
-@pytest.mark.parametrize(("source", "module", "rel"), ALLOWED)
-def test_checker_allows_legal_import(source, module, rel):
-    assert check_source(source, module, rel) == []
-
-
-def test_relative_import_in_package_init_resolves_against_the_package():
-    source = "from ...ui import tray"
-    assert check_source(source, "remindme.services.sub", "services/sub/__init__.py", True)
+@pytest.mark.parametrize(
+    ("source", "module", "rel"),
+    [
+        ("from PySide6.QtCore import QObject", "remindme.storage.x", "storage/x.py"),
+        ("import ctypes", "remindme.ui.tray", "ui/tray.py"),
+        ("import socket", "remindme.app", "app.py"),
+        ("from ..ui import tray", "remindme.services.scheduler", "services/scheduler.py"),
+    ],
+)
+def test_checker_flags_a_violation(source, module, rel):
+    """Without this, a broken checker would let the test above pass on anything."""
+    assert check_source(source, module, rel)

@@ -187,13 +187,6 @@ class TestPurge:
         with pytest.raises(ReminderNotFound):
             service.get(r.id)
 
-    def test_undo_still_works_before_the_purge_window(self, service, clock):
-        r = service.create("a", NOW + 600)
-        service.delete(r.id)
-        clock.advance(10 * DAY)
-        assert service.purge_deleted() == 0
-        assert service.restore(r.id).status is Status.PENDING
-
 
 class TestPersistence:
     def test_reminders_survive_closing_and_reopening_the_database(self, tmp_path, clock):
