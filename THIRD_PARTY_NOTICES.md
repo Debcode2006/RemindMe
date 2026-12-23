@@ -1,7 +1,7 @@
 # Third-party notices
 
 RemindMe is released under the MIT License (see `LICENSE`). It bundles the components below, each
-under its own license. This list is completed and verified before each release.
+under its own license.
 
 ## Qt and PySide6 (Qt for Python)
 
@@ -9,7 +9,8 @@ under its own license. This list is completed and verified before each release.
 - Copyright (c) The Qt Company Ltd. and other contributors.
 - Only the LGPL-licensed PySide6-Essentials package is used. Qt and PySide6 are shipped as
   separate shared libraries in the application folder, so they can be replaced by the user.
-- License text: https://www.gnu.org/licenses/lgpl-3.0.html
+- License text: `LGPL-3.0.txt` and `GPL-3.0.txt`, in the same folder as this file in the installed
+  app, and in `packaging/licenses` in the source tree.
 - Source: https://code.qt.io/cgit/pyside/pyside-setup.git/ and https://download.qt.io/official_releases/
   (use the version recorded in `requirements.txt`).
 
