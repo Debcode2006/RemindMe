@@ -11,6 +11,7 @@
 <p align="center">
   <a href="https://github.com/Debcode2006/RemindMe/releases/latest">Download for Windows</a> ·
   <a href="#how-it-works">How it works</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
   <a href="docs/FUTURE_WORK.md">Future work</a>
 </p>
 
@@ -127,7 +128,8 @@ To build the installer, install [Inno Setup 6](https://jrsoftware.org/isinfo.php
 powershell -ExecutionPolicy Bypass -File packaging\build.ps1
 ```
 
-The code is split into layers, and a test keeps them apart:
+The code is split into layers, and a test keeps them apart. See [the architecture](docs/ARCHITECTURE.md)
+for how they fit together.
 
 | Folder in `src/remindme` | Holds |
 |---|---|
