@@ -157,6 +157,7 @@ class TestRecovery:
         assert db.conn.execute("SELECT value FROM settings WHERE key='precious'").fetchone()[0] == (
             "data"
         )
+        assert db.restored_from.name == "daily-20261207.db"  # so the user can be told
         db.close()
         kept = list(data_dir.glob("remindme.corrupt-*.db"))
         assert len(kept) == 1  # the damaged file is preserved, not deleted

@@ -41,6 +41,7 @@ class Database:
     def __init__(self, conn: sqlite3.Connection, path: Path | str):
         self.conn = conn
         self.path = path
+        self.restored_from: Path | None = None  # the backup used, if the file was damaged
         self._depth = 0
 
     @property
@@ -127,14 +128,16 @@ def open_database(
     db_path = data_dir / DB_NAME
     backups_dir = data_dir / BACKUP_DIR
 
+    restored_from = None
     if db_path.exists() and not is_healthy(db_path):
-        recover(db_path, backups_dir, now)
+        restored_from = recover(db_path, backups_dir, now)
 
     try:
         conn = connect(db_path)
     except sqlite3.OperationalError as exc:
         raise DatabaseUnavailable(str(exc)) from exc
     db = Database(conn, db_path)
+    db.restored_from = restored_from
     try:
         migrate(conn, backups_dir, now, migrations)
         try:
