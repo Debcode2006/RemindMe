@@ -45,5 +45,5 @@ Automated tests cannot cover these:
 
 ## Troubleshooting
 
-Logs are in `%LOCALAPPDATA%\RemindMe\logs` and never contain reminder text. Set the environment
+Only problems are logged, in `%LOCALAPPDATA%\RemindMe\logs`, and never with reminder text. Set the environment
 variable `REMINDME_DEBUG=1` for more detail. Daily backups are in `%LOCALAPPDATA%\RemindMe\backups`.
