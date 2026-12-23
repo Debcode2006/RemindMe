@@ -6,11 +6,11 @@
 **Distribution:** Open-source project; Windows installer (PyInstaller
 one-directory build packaged with Inno Setup) through GitHub Releases\
 **Status:** Product scope and low-level design agreed (see `docs/ARCHITECTURE.md`);
-implementation in progress\
+v1.0 implemented\
 **Version:** 0.3 (v0.2 added the global hotkey, application-owned alerts,
 Inno Setup installer and code-signing plan; v0.3 aligns the PRD with the
 architecture: scheduler, time zones, deletion, parser, settings)\
-**Last updated:** 6 December 2026
+**Last updated:** 23 December 2026
 
 ------------------------------------------------------------------------
 
@@ -557,8 +557,7 @@ application needs:
 -   Start with Windows.
 -   Default time used when a reminder has a date but no time (09:00).
 
-Snooze presets and timing intervals are stored as settings but have no
-editor in v1.
+Snooze presets and timing intervals are fixed in v1.
 
 ## 8. Functional requirements
 

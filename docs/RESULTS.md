@@ -50,3 +50,16 @@ Run on the packaged build across three sleeps (2 s, ~12 min, ~56 min) with a loc
   Idle CPU stays near zero, and it also covers missed events.
 - Show recovery after unlock as well as resume, since resume happens behind the lock screen.
 - Still untested: manual clock/time-zone change, and behaviour when a reminder is due while the lid is closed.
+
+## 4. Version 1.0.0 (packaged build, 23 December 2026, same machine)
+
+| Metric | Budget | Result |
+|---|---|---|
+| Idle private working set (Task Manager "Memory") | 30 MB | 23.3 MB, 12 s after start with an alert already shown |
+| Total working set | none | 64.4 MB |
+| Idle CPU | near zero | no measurable CPU time over 15 s |
+| Launch to a missed-reminder alert on screen | 500 ms to ready | 0.67 to 0.71 s over four launches. Over 500 ms, but this ends at a painted alert, not at "ready" |
+| Hotkey to a focused New Reminder window | 150 ms | 27 ms (one run, window already built) |
+| Installer / installed size | none | 20 MB / 64 MB |
+
+Memory with View Reminders open and behaviour with a very large database were not measured.

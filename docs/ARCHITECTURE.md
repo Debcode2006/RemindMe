@@ -1,6 +1,6 @@
 # RemindMe — Architecture & Low-Level Design
 
-**Status:** Proposed for v1.0, pending review (see section 17 for the decisions that need confirming)
+**Status:** Implemented for v1.0
 **Inputs:** [PRD v0.2](../RemindMe_Product_Requirements_and_Scope.md) and [spike results](RESULTS.md)
 **Last updated:** 6 December 2026
 
@@ -96,11 +96,11 @@ RemindMe/
 │  ├─ storage/               # database.py, migrations.py, repository.py, backup.py
 │  ├─ services/              # reminder_service.py, scheduler_core.py, scheduler.py,
 │  │                         # alert_coordinator.py, settings.py
-│  ├─ parsing/               # extractor.py (interface), grammar.py, result.py
-│  ├─ platform_win/          # native_router.py, hotkey.py, system_events.py,
-│  │                         # single_instance.py, startup.py, appid.py
+│  ├─ parsing/               # grammar.py
+│  ├─ platform_win/          # native_event_router.py, hotkey.py, system_event_source.py,
+│  │                         # single_instance.py, startup.py, desktop.py
 │  └─ ui/                    # tray.py, new_reminder.py, view_reminders.py, alert_window.py,
-│                            # reschedule_menu.py, settings_dialog.py, resources/
+│                            # reschedule_menu.py, settings_dialog.py, icon.py
 ├─ tests/                    # mirrors src/remindme/
 ├─ installer/remindme.iss    # Inno Setup script
 ├─ packaging/                # PyInstaller spec, version info
@@ -292,7 +292,7 @@ One component, `AlertWindow`, serves both the "due now" alert and the "missed wh
 overdue it is, and two buttons: **Done** and **Reschedule**.
 
 - **Reschedule** opens a small menu with the **Snooze** presets (default: 10 minutes, 1 hour,
-  3 hours, tomorrow morning at 09:00; stored as a setting) and "Pick date and time…".
+  3 hours, tomorrow morning at 09:00; constants in v1) and "Pick date and time…".
 - **At-least-once recording:** `alerted_for_due_at` and `last_surfaced_at` are written when the
   window is actually shown, together with an `alerted` event.
 - **Closing without acting** leaves everything pending. The tray tooltip then shows "N overdue".
@@ -324,10 +324,10 @@ Win32-specific stays here and reaches the rest of the app as Qt signals.
 |---|---|---|
 | `NativeEventRouter` | Installs one `QAbstractNativeEventFilter`, routes by message id, creates the hidden message window | Deduplicates per message id using `(message, wParam, lParam, time)`; a single "last message" slot is not enough |
 | `HotkeyManager` | `RegisterHotKey` with `MOD_NOREPEAT`, unregisters on exit | Error 1409 means another app owns it: keep running and show the notice. Default **Ctrl+Alt+R**, changeable in Settings. Ctrl+Alt acts as AltGr on some layouts, which is why it is changeable |
-| `SystemEventSource` | Emits `resumed`, `unlocked`, `locked`, `time_changed`, `display_on` | Registers suspend/resume, `WTSRegisterSessionNotification`, and power-setting notifications for display state |
+| `SystemEventSource` | Emits `resumed`, `unlocked`, `time_changed` | Registers suspend/resume and `WTSRegisterSessionNotification` |
 | `SingleInstance` | `QLockFile` plus `QLocalServer` | See below |
-| `StartupRegistration` | Reads, writes and removes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\RemindMe` | Value is `"<exe>" --background`. The installer sets the same value, so the Settings checkbox and the installer agree |
-| `appid` | `SetCurrentProcessExplicitAppUserModelID("Debcode2006.RemindMe")` | Matches the Start Menu shortcut created by the installer |
+| `StartupRegistration` | Reads, writes and removes `HKCU\Software\Microsoft\Windows\CurrentVersion\Run\RemindMe` | Value is `"<exe>" --background`. The installer offers the same value on a first install; afterwards the Settings checkbox owns it |
+| `desktop` | Detects a locked screen; `SetCurrentProcessExplicitAppUserModelID("Debcode2006.RemindMe")` | Matches the Start Menu shortcut created by the installer |
 
 **Single instance and activation.** The first process takes a `QLockFile` in the data directory and
 starts a `QLocalServer` named per user, with `UserAccessOption` so only the same user can connect. A
@@ -338,18 +338,17 @@ startup) never shows a window.
 
 ## 9. Natural-language parser
 
-**Contract (`parsing/extractor.py`):**
+**Contract (`parsing/grammar.py`):**
 
 ```
-parse(text: str, now: datetime) -> ParseResult
-ParseResult(title: str, due: datetime | None, spans, warnings: list[str], ambiguous: bool)
+parse(text: str, now: datetime, default_time: time) -> ParseResult
+ParseResult(title: str, due: datetime | None, warnings: tuple[str, ...])
 ```
 
-It is pure Python, deterministic, and imported lazily the first time the NL box is used.
+It is pure Python, deterministic, and imported lazily the first time the sentence box is used.
 
-**Pipeline:** normalise whitespace and case, strip lead-ins ("remind me to", "reminder to"), find
-the time expression using an ordered set of patterns (longest match first), resolve it against
-`now`, remove the matched span from the text to leave the title.
+**Pipeline:** normalise whitespace, strip lead-ins ("remind me to"), find a relative expression or
+else a date and a time, resolve them against `now`, and cut them out of the text to leave the title.
 
 **v1 grammar:**
 
@@ -362,23 +361,25 @@ the time expression using an ordered set of patterns (longest match first), reso
 | Week | `next week` (same weekday, 09:00) |
 | Times | `10 AM`, `10:30pm`, `22:00`, `noon`, `midnight` |
 
-**Rules for uncertainty** (never guess silently, PRD 6.3):
+**Rules for uncertainty** (never guess silently, PRD 6.3). Every assumption adds a warning:
 
-- A date with no time uses the **default time** setting (09:00) and adds a warning.
-- A bare hour such as `at 5` is ambiguous: the next future occurrence is proposed and
-  `ambiguous=True` is set.
-- A time already past today (`at 9 am` at 11 am) proposes tomorrow with a warning.
-- Numeric dates such as `5/11` are read day-first (the user's locale) with a warning.
-- Anything unrecognised returns `due=None` and the UI asks for structured entry.
+- A date with no time uses the **default time** setting (09:00), or a fixed time for "morning",
+  "afternoon", "evening" and "night".
+- An hour without AM or PM: today, the next future occurrence; on another day, 7 to 11 is read as
+  morning and the rest as afternoon.
+- A time already past today proposes tomorrow. A date already past this year proposes next year.
+- "Next friday" is the one in the next calendar week (Monday to Sunday).
+- Numeric dates such as `5/11` are read day-first, and only when no other date is present.
+- Several dates or times: the last one is used. Repeating phrases ("every day") happen once.
+- Anything unrecognised, or a date that does not exist, returns `due=None` and the UI asks for a time.
 
 **One confirmation surface:** a successful parse **fills the structured fields** (title, date,
 time) and shows the interpretation above them. The user corrects there and presses Create.
 Structured entry and NL entry therefore end in the same `ReminderDraft`, validated by the same
 rules. The two input areas stay separate, as decided.
 
-**Engine choice:** a small custom grammar behind the `DateTimeExtractor` interface, with
-`dateparser` as a possible adapter if the grammar proves too narrow. See section 17, decision 1.
-The golden-test table is the same for any engine.
+**Engine choice:** a small custom grammar in one module. `dateparser` can replace it behind the
+same `parse` function if the grammar proves too narrow.
 
 ## 10. User interface
 
@@ -390,7 +391,7 @@ and reused (the spike measured about 65 ms to paint, with about 1.7 MB extra mem
 | **New Reminder** | NL input, title, date, time, quick-time presets, Create, "View Reminders". Enter creates, Esc hides. On success shows a brief confirmation and hides |
 | **View Reminders** | Three sections: Upcoming, Overdue, Completed. Row actions: Edit, Done, Reschedule, Delete (with undo) |
 | **Alert / Recovery** | Section 7 |
-| **Settings** (small dialog from the tray menu) | Hotkey, start with Windows, default time for date-only reminders. Snooze presets stay in the settings table for now (no editor in v1) |
+| **Settings** (small dialog from the tray menu) | Hotkey, start with Windows, default time for date-only reminders. Snooze presets are constants in v1 |
 | **Tray** | Click opens New Reminder; menu: New Reminder, View Reminders, Settings, Exit. Tooltip shows the overdue count |
 
 Windows read data through `ReminderService` and refresh on its `changed` signal. They contain no
@@ -493,7 +494,7 @@ twice → handled by `SingleInstance`, not the scheduler.
 | 2 | Fixed instant vs "floating" wall-clock time for zone changes | Fixed instant. Simpler, and you rarely cross zones |
 | 3 | Soft delete with undo and a 30-day purge | Yes |
 | 4 | Toast via the tray balloon in v1 | Yes; revisit native toasts after v1 |
-| 5 | Timer cap of 60 s and re-surface interval of 30 min | Yes; both are settings-table values you can tune |
+| 5 | Timer cap of 60 s and re-surface interval of 30 min | Yes; constants in `scheduler_core.py` |
 | 6 | Default hotkey Ctrl+Alt+R | Yes; changeable in Settings |
 | 7 | Project license | MIT. OSI-approved (needed for SignPath) and compatible with LGPL dynamic linking |
 | 8 | Python package name `remindme`, source under `src/` | Yes |
