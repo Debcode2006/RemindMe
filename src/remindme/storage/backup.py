@@ -11,8 +11,8 @@ log = logging.getLogger(__name__)
 
 DAILY_PREFIX = "daily-"
 PREMIGRATE_PREFIX = "premigrate-"
-KEEP_DAILY = 7
-KEEP_PREMIGRATE = 5
+KEEP_DAILY = 3
+KEEP_PREMIGRATE = 2
 
 
 def snapshot(conn: sqlite3.Connection, destination: Path) -> None:
