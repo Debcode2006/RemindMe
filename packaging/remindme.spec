@@ -34,8 +34,7 @@ a = Analysis(
         (str(ROOT / "packaging/licenses"), "licenses"),
     ],
     excludes=["tkinter", "unittest", "pydoc", "PySide6.QtOpenGL", "PySide6.QtQml", "PySide6.QtQuick",
-              "ssl", "_ssl", "_hashlib", "bz2", "_bz2", "lzma", "_lzma", "decimal", "_decimal",
-              "unicodedata"],
+              "ssl", "_ssl", "_hashlib", "bz2", "_bz2", "lzma", "_lzma", "decimal", "_decimal"],
 )
 # Files a plain widgets application never loads. The icons are drawn in code, so no image format
 # plugins are needed, and Windows 10 and later provide the C runtime (ucrtbase, api-ms-win-*).
