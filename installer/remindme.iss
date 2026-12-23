@@ -21,6 +21,7 @@ MinVersion=10.0.17763
 OutputDir=..\dist
 OutputBaseFilename=RemindMe-{#AppVersion}-setup
 SetupIconFile=..\build\remindme.ico
+WizardSmallImageFile=..\build\remindme.png
 UninstallDisplayIcon={app}\RemindMe.exe
 UninstallDisplayName=RemindMe
 WizardStyle=modern

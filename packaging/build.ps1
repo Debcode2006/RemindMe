@@ -10,7 +10,7 @@ function Assert-Success([string]$step) { if ($LASTEXITCODE -ne 0) { throw "$step
 Push-Location $root
 try {
     New-Item -ItemType Directory -Force build | Out-Null
-    & $python packaging\make_icon.py build\remindme.ico; Assert-Success "Icon"
+    & $python packaging\make_icon.py build; Assert-Success "Icon"
     & $python -m PyInstaller --noconfirm --log-level WARN packaging\remindme.spec; Assert-Success "PyInstaller"
 
     $version = & $python -c "import remindme; print(remindme.__version__)"

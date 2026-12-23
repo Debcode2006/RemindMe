@@ -1,4 +1,4 @@
-"""Writes the application icon as a multi-size .ico file (PNG entries). Used by the build."""
+"""Writes the logo files the build needs: a multi-size .ico and the installer's corner image."""
 
 import os
 import struct
@@ -31,4 +31,6 @@ def write_icon(path: Path) -> None:
 
 
 if __name__ == "__main__":
-    write_icon(Path(sys.argv[1]))
+    folder = Path(sys.argv[1])
+    write_icon(folder / "remindme.ico")
+    draw_icon(128).save(str(folder / "remindme.png"))
