@@ -29,6 +29,7 @@ from remindme.services.reminder_service import ReminderService
 from remindme.ui.formatting import describe_overdue, format_when
 from remindme.ui.reminder_dialog import ask_due_at
 from remindme.ui.reschedule_menu import PickDueAt, RescheduleMenu
+from remindme.ui.window_utils import bring_to_front
 
 logger = logging.getLogger(__name__)
 
@@ -152,8 +153,8 @@ class AlertWindow(QWidget):
             self._list.insertWidget(self._list.count() - 1, row)
         self._message.clear()
         self.refresh()
-        if not self.isVisible():
-            self.show()
+        if not self.isVisible() or self.isMinimized():
+            self.showNormal()
         self.raise_()
         QApplication.alert(self)  # flash the taskbar button
         self._refresh_timer.start()
@@ -162,9 +163,7 @@ class AlertWindow(QWidget):
         """The user asked for the window (e.g. clicked the tray balloon): focus is fine now."""
         if not self._rows:
             return
-        self.show()
-        self.raise_()
-        self.activateWindow()
+        bring_to_front(self)
 
     def reminder_ids(self) -> list[int]:
         return list(self._rows)

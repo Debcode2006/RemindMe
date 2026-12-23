@@ -29,6 +29,7 @@ from remindme.services.reminder_service import ReminderService
 from remindme.ui.formatting import describe_overdue, format_when
 from remindme.ui.reminder_dialog import ask_due_at, ask_title_and_due_at
 from remindme.ui.reschedule_menu import PickDueAt, RescheduleMenu
+from remindme.ui.window_utils import bring_to_front
 
 UNDO_MS = 8000
 REFRESH_MS = 30_000  # upcoming reminders move to Overdue as time passes
@@ -150,9 +151,7 @@ class ViewRemindersWindow(QWidget):
     def open(self) -> None:
         """Show and focus: always opened by the user, so taking focus is expected."""
         self.refresh()
-        self.show()
-        self.raise_()
-        self.activateWindow()
+        bring_to_front(self)
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
