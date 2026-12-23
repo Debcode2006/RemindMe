@@ -3,6 +3,7 @@ import pytest
 from remindme.app import App, _command_for
 from remindme.platform_win.single_instance import SingleInstance
 from remindme.services.scheduler_core import Reason
+from remindme.storage.database import open_database
 
 
 class TestCommandFor:
@@ -31,7 +32,7 @@ def single_instance(qapp, tmp_path):
 
 @pytest.fixture
 def app(qapp, tmp_path, single_instance):
-    a = App(single_instance, data_dir=tmp_path / "data")
+    a = App(single_instance, open_database(tmp_path / "data"))
     yield a
     a.hotkey.unregister()
     a.db.close()
@@ -81,6 +82,21 @@ class TestWiring:
     def test_new_reminder_view_button_opens_view_reminders(self, app):
         app.new_reminder_window.view_requested.emit()
         assert app.view_window.isVisible()
+
+    def test_tray_settings_action_opens_settings(self, app):
+        app.tray.settings_action.trigger()
+        assert app.settings_dialog.isVisible()
+        app.settings_dialog.reject()
+
+    def test_a_refused_hotkey_keeps_the_previous_one(self, app, monkeypatch):
+        tried = []
+        monkeypatch.setattr(
+            app.hotkey, "register", lambda spec: tried.append(spec) or spec != "ctrl+f9"
+        )
+        assert app.change_hotkey("ctrl+f9") is False
+        assert (app.settings.hotkey, tried) == ("ctrl+alt+r", ["ctrl+f9", "ctrl+alt+r"])
+        assert app.change_hotkey("ctrl+f8") is True
+        assert app.settings.hotkey == "ctrl+f8"
 
     def test_view_reminders_is_built_only_when_first_needed(self, app):
         assert app._view_window is None
