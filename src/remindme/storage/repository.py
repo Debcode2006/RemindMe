@@ -1,4 +1,4 @@
-"""Reads and writes reminders. Contains no business rules; callers own the transaction."""
+"""Reads and writes reminders and settings. No business rules; callers own the transaction."""
 
 import sqlite3
 
@@ -148,3 +148,21 @@ class ReminderRepository:
             )
             for r in rows
         ]
+
+
+class SettingsRepository:
+    """The key/value `settings` table."""
+
+    def __init__(self, db: Database):
+        self._conn = db.conn
+
+    def get(self, key: str) -> str | None:
+        row = self._conn.execute("SELECT value FROM settings WHERE key = ?", (key,)).fetchone()
+        return row["value"] if row else None
+
+    def set(self, key: str, value: str) -> None:
+        self._conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?, ?) "
+            "ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+            (key, value),
+        )
