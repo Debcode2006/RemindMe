@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # create the GitHub release
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install --no-deps -e .
+          choco install innosetup --version 6.7.3 --yes --no-progress --allow-downgrade
+
+      - name: Check that the tag matches the version
+        run: |
+          $version = python -c "import remindme; print(remindme.__version__)"
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "tag $env:GITHUB_REF_NAME does not match version $version" }
+
+      - name: Test
+        run: python -m pytest
+        env:
+          QT_QPA_PLATFORM: offscreen
+
+      - name: Build
+        run: |
+          ./packaging/build.ps1
+          if (-not (Test-Path dist/*-setup.exe)) { throw "the installer was not built" }
+
+      - name: Publish
+        run: gh release create $env:GITHUB_REF_NAME (Get-Item dist/*-setup.exe, dist/*.sha256) --title "RemindMe $env:GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ github.token }}
