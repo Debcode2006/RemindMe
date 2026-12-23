@@ -3,7 +3,6 @@
 Every function returns a `Transition` or raises `RuleViolation`; nothing here touches storage.
 """
 
-import unicodedata
 from dataclasses import replace
 
 from remindme.domain.errors import RuleViolation, Violation
@@ -22,7 +21,7 @@ def normalize_title(title: str) -> str:
     cleaned = "".join(
         " " if ch.isspace() else ch
         for ch in title
-        if ch.isspace() or unicodedata.category(ch) != "Cc"
+        if ch.isspace() or not (ch < " " or "\x7f" <= ch <= "\x9f")
     )
     cleaned = " ".join(cleaned.split())
     if not cleaned:

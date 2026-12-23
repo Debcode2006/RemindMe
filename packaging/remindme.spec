@@ -33,11 +33,16 @@ a = Analysis(
         (str(ROOT / "THIRD_PARTY_NOTICES.md"), "licenses"),
         (str(ROOT / "packaging/licenses"), "licenses"),
     ],
-    excludes=["tkinter", "unittest", "pydoc", "PySide6.QtOpenGL", "PySide6.QtQml", "PySide6.QtQuick"],
+    excludes=["tkinter", "unittest", "pydoc", "PySide6.QtOpenGL", "PySide6.QtQml", "PySide6.QtQuick",
+              "ssl", "_ssl", "_hashlib", "bz2", "_bz2", "lzma", "_lzma", "decimal", "_decimal",
+              "unicodedata"],
 )
-# Large Qt files a plain widgets application never loads.
+# Files a plain widgets application never loads. The icons are drawn in code, so no image format
+# plugins are needed, and Windows 10 and later provide the C runtime (ucrtbase, api-ms-win-*).
 UNUSED = ("opengl32sw", "qt6pdf", "qt6qml", "qt6quick", "qt6opengl", "qt6virtualkeyboard",
-          "/translations/", "/tls/", "/networkinformation/", "libcrypto", "libssl")
+          "/translations/", "/tls/", "/networkinformation/", "libcrypto", "libssl",
+          "/imageformats/", "/iconengines/", "qt6svg", "/generic/", "qdirect2d", "qoffscreen",
+          "qminimal", "ucrtbase", "/api-ms-win-")
 def keep(entry):
     name = "/" + entry[0].replace("\\", "/").lower()
     return not any(part in name for part in UNUSED)
